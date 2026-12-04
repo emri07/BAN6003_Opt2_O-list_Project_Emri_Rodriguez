@@ -1,0 +1,38 @@
+column_name,data_type,description,source,transformation_or_derivation,notes_or_concerns
+order_id,str,Unique identifier for each customer order.,orders,Original field; used as the ABT primary key.,One row represents one order.
+customer_id,str,Identifier for the customer record associated with the order.,orders,Original field; used to join customer information.,"Identifies the customer record, not necessarily a unique individual across all orders."
+order_status,str,Current recorded status of the order.,orders,Original field.,Final status may not be available at purchase time.
+order_purchase_timestamp,datetime64[us],Date and time when the customer placed the order.,orders,Original field converted to datetime.,Used to derive purchase month and day of week.
+order_approved_at,datetime64[us],Date and time when the order payment was approved.,orders,Original field converted to datetime.,May be missing for some orders; occurs after purchase.
+order_delivered_carrier_date,datetime64[us],Date and time the order was handed to the carrier.,orders,Original field converted to datetime.,Post-purchase delivery information; may be missing.
+order_delivered_customer_date,datetime64[us],Date and time the order was delivered to the customer.,orders,Original field converted to datetime.,Used to calculate delivery duration and late-delivery outcome; not available at purchase time.
+order_estimated_delivery_date,datetime64[us],Estimated delivery date recorded for the order.,orders,Original field converted to datetime.,Used to calculate promised delivery days and determine whether delivery was late.
+customer_unique_id,str,Identifier representing the customer across orders.,customers,Joined to orders through customer_id.,May repeat when the same customer places multiple orders.
+customer_zip_code_prefix,int64,Customer's Brazilian ZIP-code prefix.,customers,Joined to orders through customer_id.,Geographic information is represented at ZIP-prefix level.
+customer_city,str,City associated with the customer record.,customers,Joined to orders through customer_id.,City names are retained as provided in the source data.
+customer_state,str,Brazilian state associated with the customer.,customers,Joined to orders through customer_id.,Used as a categorical customer-location feature.
+geolocation_zip_code_prefix,float64,ZIP-code prefix used to match customer records to geolocation information.,geolocation_zip_prefix,Joined to customers using customer_zip_code_prefix.,Retained as a geographic lookup field; may be missing when no match exists.
+customer_lat,float64,Latitude associated with the customer's ZIP-code prefix.,geolocation_zip_prefix,Joined to customers through ZIP-code prefix.,"Represents ZIP-prefix-level location, not an exact customer address."
+customer_lng,float64,Longitude associated with the customer's ZIP-code prefix.,geolocation_zip_prefix,Joined to customers through ZIP-code prefix.,"Represents ZIP-prefix-level location, not an exact customer address."
+customer_geo_source_records,float64,Number of geolocation source records represented by the ZIP-code prefix.,geolocation_zip_prefix,Joined to customers through ZIP-code prefix.,Provides context about the source geolocation records.
+order_item_count,float64,Number of individual items included in the order.,order_items,Count of order_item_id values grouped by order_id.,Orders without a matching item summary have missing values.
+product_count,float64,Number of distinct products included in the order.,order_items and products,Count of unique product_id values grouped by order_id.,A product appearing on multiple item rows is counted once.
+seller_count,float64,Number of distinct sellers involved in the order.,order_items and sellers,Count of unique seller_id values grouped by order_id.,An order may contain items from multiple sellers.
+category_count,float64,Number of distinct translated product categories in the order.,"order_items, products, and product_category_name_translation",Count of unique English product categories grouped by order_id.,Missing category information may reduce the count.
+seller_state_count,float64,Number of distinct seller states represented in the order.,order_items and sellers,Count of unique seller_state values grouped by order_id.,Does not identify the individual seller locations.
+item_price_total,float64,Total item price for all items in the order.,order_items,Sum of price grouped by order_id.,Does not include freight charges.
+freight_total,float64,Total freight charges for all items in the order.,order_items,Sum of freight_value grouped by order_id.,Represents the combined freight amount.
+product_weight_mean_g,float64,Average product weight in grams for items in the order.,order_items and products,Mean of product_weight_g grouped by order_id after joining product information.,May be missing when product weight information is unavailable.
+payment_record_count,int64,Number of payment records associated with the order.,order_payments,Count of payment_sequential grouped by order_id.,An order may have multiple payment records.
+payment_total,float64,Total payment value recorded for the order.,order_payments,Sum of payment_value grouped by order_id.,Represents the sum of recorded payment values.
+payment_installments_max,int64,Largest installment count among payment records for the order.,order_payments,Maximum payment_installments grouped by order_id.,Summarizes the largest recorded installment count.
+payment_type_count,int64,Number of distinct payment types used for the order.,order_payments,Count of unique payment_type values grouped by order_id.,Does not identify the specific payment type.
+review_record_count,float64,Number of review records associated with the order.,order_reviews,Count of review_id values grouped by order_id.,Orders without a review record have missing values.
+review_score_mean,float64,Average review score associated with the order.,order_reviews,Mean of review_score grouped by order_id.,Only available when a review exists; not available at purchase time.
+review_comment_present,float64,Indicates whether at least one review comment message exists for the order.,order_reviews,Review messages are converted to a 1/0 indicator and the maximum is taken by order_id.,A value of 1 means a comment is present; 0 means no comment is present. Not available at purchase time.
+purchase_month,int32,Calendar month when the order was placed.,orders,Extracted from order_purchase_timestamp.,Values range from 1 to 12.
+purchase_dayofweek,int32,Day of the week when the order was placed.,orders,Extracted from order_purchase_timestamp using pandas dayofweek.,Monday = 0 and Sunday = 6.
+promised_delivery_days,int64,Number of days between purchase and estimated delivery.,orders,"Estimated delivery timestamp minus purchase timestamp, expressed in days.",Represents the promised delivery window.
+delivery_days,float64,Number of days between purchase and actual customer delivery.,orders,"Actual delivery timestamp minus purchase timestamp, expressed in days.",Only available after delivery; must not be used for a purchase-time prediction.
+delivered_late,Int64,Indicates whether an eligible delivered order arrived after its estimated delivery date.,orders,1 when actual delivery date is later than estimated delivery date; 0 otherwise. Missing when the delivery outcome is not observed.,Primary modeling target. Undelivered or otherwise ineligible orders are not automatically classified as on time.
+high_review_score,Int64,Indicates whether the order's average review score is at least 4.,order_reviews,1 when review_score_mean is greater than or equal to 4; 0 otherwise. Missing when no review score is available.,Secondary target; only known after a review is submitted.
